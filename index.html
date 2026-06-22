@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Study Tracker - Diploma 4th Semester</title>
+<meta name="theme-color" content="#0D1117" />
+<meta name="description" content="Track study progress for BTEB Diploma 4th semester exam" />
+
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Study Tracker" />
+<meta name="mobile-web-app-capable" content="yes" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800;900&family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<style>
+  html, body { margin: 0; padding: 0; background: #0D1117; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Noto Sans Bengali', 'Segoe UI', system-ui, sans-serif; }
+  input[type=range] { -webkit-appearance: none; appearance: none; height: 5px; border-radius: 3px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; cursor: pointer; }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: #0D1117; } ::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+  .tap:active { opacity: 0.75; transform: scale(0.98); }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useCallback } = React;
+
+const STORAGE_KEY = "study-tracker-data-v1";
+
+const storage = {
+  get(key) {
+    try {
+      const v = localStorage.getItem(key);
+      return v ? { value: v } : null;
+    } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, value); return { value }; }
+    catch { return null; }
+  },
+};
+
+const SUBJECTS = [
+  { id: "25831", name: "Business Communication", code: "25831", color: "#6366F1",
+    topics: [
+      "বিজনেস কমিউনিকেশন",
+      "যোগাযোগ মডেল ও ফলাফল",
+      "যোগাযোগের প্রকারভেদ",
+      "আনুষ্ঠানিক ও অনানুষ্ঠানিক যোগাযোগ",
+      "যোগাযোগ পদ্ধতি",
+      "কার্যকর শ্রবণ ক্ষমতা",
+      "যোগাযোগের আবশ্যকীয় শর্তাবলি",
+      "প্রতিবেদন",
+      "অফিস ব্যবস্থাপনা",
+      "বাণিজ্যিক পত্র ও প্রাতিষ্ঠানিক যোগাযোগ",
+    ] },
+  { id: "25921", name: "Mathematics-II", code: "25921", color: "#EC4899",
+    topics: [
+      "আংশিক ভগ্নাংশ",
+      "সূচক ধারা",
+      "দ্বিপদী উপপাদ্য",
+      "ফাংশন এবং ফাংশনের লেখ",
+      "সীমা",
+      "অন্তরক সহগ ও অন্তরীকরণ",
+      "অন্তরীকরণের ধারণা",
+      "dy/dx এর জ্যামিতিক ব্যাখ্যা",
+      "পর্যায়ক্রমিক অন্তরীকরণ ও লিবনিজ",
+      "আংশিক অন্তরীকরণ",
+      "অনির্দিষ্ট যোজিতফল",
+      "নির্দিষ্ট যোগজ",
+      "ভেক্টর বীজগণিত",
+      "ভেক্টরের ডট গুণন",
+      "ভেক্টরের ক্রস গুণন",
+    ] },
+  { id: "26831", name: "Digital Electronics-I", code: "26831", color: "#14B8A6",
+    topics: [
+      "ডিজিটাল ইলেকট্রনিক্সের মৌলিক ধারণা",
+      "সংখ্যা পদ্ধতি ও আরিথমেটিক",
+      "লজিক গেটস",
+      "লজিক ফাংশনসমূহের সরলীকরণ",
+      "ডিজিটাল আইসি ও লজিক ফ্যামিলি",
+      "কম্বিনেশনাল লজিক সার্কিট",
+      "আরিথমেটিক লজিক সার্কিট",
+      "মাল্টিপ্লেক্সার ও ডিমাল্টিপ্লেক্সার",
+      "এনকোডার ও ডিকোডার",
+      "সিকুয়েন্সিয়াল লজিক সার্কিট",
+    ] },
+  { id: "26841", name: "Digital Electronics-II", code: "26841", color: "#F97316",
+    topics: [
+      "রেজিস্টার",
+      "কাউন্টার",
+      "মেমরি",
+      "এডিসি ও ডিসিসি (ADC & DAC)",
+      "প্রোগ্রামেবল লজিক ডিভাইস",
+      "SAP-1 অনুধাবন",
+      "মাইক্রোপ্রসেসরের বৈশিষ্ট্য",
+      "৮০৮৫ ইনস্ট্রাকশন সেট ও অ্যাড্রেসিং",
+      "৮০৮৫ মাইক্রোপ্রসেসর ভিত্তিক সিস্টেম",
+    ] },
+  { id: "28541", name: "Java Programming", code: "28541", color: "#EF4444",
+    topics: [
+      "জাভা প্রোগ্রামিং এর ধারণা",
+      "ডাটা টাইপ এবং ভেরিয়েবল",
+      "অপারেটর",
+      "কন্ট্রোল স্টেটমেন্ট",
+      "অ্যারে (Arrays)",
+      "ক্লাস এবং অবজেক্ট",
+      "মেথড এবং কনস্ট্রাক্টর",
+      "ইনহেরিটেন্স এবং পলিমরফিজম",
+      "প্যাকেজ (Package)",
+      "ইন্টারফেস (Interface)",
+    ] },
+  { id: "28543", name: "Computer Peripherals", code: "28543", color: "#8B5CF6",
+    topics: [
+      "ইন্টারফেসিং-এর মূলনীতি",
+      "সিরিয়াল ইন্টারফেসের কার্যনীতি",
+      "কী-বোর্ড এবং মাউসের অপারেশন",
+      "ডিসপ্লে ও অ্যাডাপ্টারের কার্যনীতি",
+      "ডট মেট্রিক্স প্রিন্টারের গঠন ও কার্যপ্রণালী",
+      "প্লটারের গঠন ও অপারেশন",
+      "ইন্কজেট প্রিন্টারের অপারেশন",
+      "লেজার প্রিন্টারের প্রধান অংশ ও অপারেশন",
+      "পস (POS) এর বৈশিষ্ট্য ও অপারেশন",
+      "স্পেশাল ইনপুট আউটপুট ডিভাইসসমূহ",
+      "অপটিক্যাল I/O ডিভাইস - O.M.R",
+      "HDD এবং SSD ড্রাইভের অপারেশন",
+      "স্পেশাল স্টোরেজ ডিভাইসসমূহ",
+    ] },
+  { id: "28544", name: "Web Design & Dev-I", code: "28544", color: "#10B981",
+    topics: [
+      "ওয়েব টেকনোলজি ও ইন্ডাস্ট্রি",
+      "UI/UX and Markup Language",
+      "রেসপন্সিভ ওয়েবসাইট এবং ফ্রেমওয়ার্ক",
+      "ক্লায়েন্ট সাইড স্ক্রিপ্টিং ল্যাঙ্গুয়েজ",
+      "সার্ভার সাইড স্ক্রিপ্টিং ল্যাঙ্গুয়েজ",
+      "ডেটা ম্যানিপুলেশন",
+    ] },
+];
+
+const EXAM_DATE = new Date("2026-08-01T00:00:00");
+const START_DATE = new Date("2026-06-17T00:00:00");
+const TOTAL_DAYS = Math.ceil((EXAM_DATE - START_DATE) / 86400000);
+
+const initState = () => ({
+  subjects: SUBJECTS.map(s => ({
+    id: s.id, progress: 0, studyHours: 0, expanded: false,
+    topics: s.topics.map((t, i) => ({ id: `${s.id}_${i}`, name: t, done: false })),
+  })),
+  dailyLogs: {}, streak: 0, lastStudyDate: null, totalHours: 0,
+});
+
+function StudyTracker() {
+  const [state, setState] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [todayHours, setTodayHours] = useState("");
+  const [selectedSubs, setSelectedSubs] = useState([]);
+  const [daysLeft, setDaysLeft] = useState(45);
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    const diff = Math.ceil((EXAM_DATE - new Date()) / 86400000);
+    setDaysLeft(Math.max(0, diff));
+  }, []);
+
+  useEffect(() => {
+    const r = storage.get(STORAGE_KEY);
+    setState(r ? JSON.parse(r.value) : initState());
+    setLoading(false);
+  }, []);
+
+  const save = useCallback((s) => {
+    const r = storage.set(STORAGE_KEY, JSON.stringify(s));
+    setToast(r ? "✓ Saved" : "Save failed");
+    setTimeout(() => setToast(""), 1800);
+  }, []);
+
+  const update = useCallback((fn) => {
+    setState(prev => { const next = fn(prev); save(next); return next; });
+  }, [save]);
+
+  const toggleTopic = (sid, tid) => {
+    update(prev => ({
+      ...prev,
+      subjects: prev.subjects.map(s => {
+        if (s.id !== sid) return s;
+        const topics = s.topics.map(t => t.id === tid ? { ...t, done: !t.done } : t);
+        const prog = Math.round(topics.filter(t => t.done).length / topics.length * 100);
+        return { ...s, topics, progress: prog };
+      }),
+    }));
+  };
+
+  const toggleExpand = (sid) => update(prev => ({
+    ...prev,
+    subjects: prev.subjects.map(s => s.id === sid ? { ...s, expanded: !s.expanded } : s),
+  }));
+
+  const setProgress = (sid, val) => update(prev => ({
+    ...prev,
+    subjects: prev.subjects.map(s => s.id === sid ? { ...s, progress: val } : s),
+  }));
+
+  const logStudy = () => {
+    if (!todayHours || !selectedSubs.length) return;
+    const today = new Date().toISOString().split("T")[0];
+    const h = parseFloat(todayHours);
+    update(prev => {
+      const logs = { ...prev.dailyLogs };
+      const ex = logs[today] || { hours: 0, subjects: [] };
+      logs[today] = { hours: +(ex.hours + h).toFixed(1), subjects: [...new Set([...ex.subjects, ...selectedSubs])] };
+      const yest = new Date(); yest.setDate(yest.getDate() - 1);
+      const yStr = yest.toISOString().split("T")[0];
+      let streak = prev.streak;
+      if (prev.lastStudyDate === yStr) streak += 1;
+      else if (prev.lastStudyDate !== today) streak = 1;
+      const perSub = h / selectedSubs.length;
+      const subjects = prev.subjects.map(s =>
+        selectedSubs.includes(s.id) ? { ...s, studyHours: +((s.studyHours || 0) + perSub).toFixed(1) } : s
+      );
+      return { ...prev, subjects, dailyLogs: logs, streak, lastStudyDate: today, totalHours: +((prev.totalHours || 0) + h).toFixed(1) };
+    });
+    setTodayHours(""); setSelectedSubs([]);
+  };
+
+  if (loading || !state) return (
+    <div style={{ background: "#0D1117", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ color: "#00D4FF", fontSize: "18px" }}>Loading...</div>
+    </div>
+  );
+
+  const overall = Math.round(state.subjects.reduce((a, s) => a + s.progress, 0) / state.subjects.length);
+  const elapsed = TOTAL_DAYS - daysLeft;
+  const timePct = Math.min(100, (elapsed / TOTAL_DAYS) * 100);
+  const today = new Date().toISOString().split("T")[0];
+  const studiedToday = state.dailyLogs[today];
+  const urgency = daysLeft <= 10 ? "#EF4444" : daysLeft <= 20 ? "#F97316" : "#00D4FF";
+  const last14 = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (13 - i));
+    return d.toISOString().split("T")[0];
+  });
+
+  return (
+    <div style={{ background: "#0D1117", minHeight: "100vh", color: "#E8ECEF", maxWidth: "480px", margin: "0 auto", paddingBottom: "80px" }}>
+
+      <div style={{ background: "#111827", padding: "18px 18px 0", borderBottom: "1px solid #1F2937", position: "sticky", top: 0, zIndex: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "14px" }}>
+          <div>
+            <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1.5px", textTransform: "uppercase", marginBottom: "2px" }}>Diploma 4th Semester</div>
+            <div style={{ fontSize: "20px", fontWeight: "800", color: "#F9FAFB", lineHeight: 1.1 }}>Study Tracker</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ fontSize: "40px", fontWeight: "900", color: urgency, lineHeight: 1 }}>{daysLeft}</div>
+            <div style={{ fontSize: "10px", color: "#6B7280", marginTop: "1px" }}>days to exam</div>
+          </div>
+        </div>
+
+        <div style={{ marginBottom: "4px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+            <span style={{ fontSize: "10px", color: "#4B5563" }}>Jun 17</span>
+            <span style={{ fontSize: "10px", color: urgency, fontWeight: "700" }}>Aug 1 — EXAM</span>
+          </div>
+          <div style={{ background: "#1F2937", borderRadius: "4px", height: "5px" }}>
+            <div style={{ background: `linear-gradient(90deg, ${urgency}, ${urgency}88)`, width: `${timePct}%`, height: "100%", borderRadius: "4px", transition: "width 0.5s" }} />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", marginTop: "12px" }}>
+          {[{ id: "dashboard", l: "Overview" }, { id: "subjects", l: "Subjects" }, { id: "log", l: "Log Study" }].map(t => (
+            <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
+              flex: 1, padding: "10px 0", background: "none", border: "none",
+              borderBottom: activeTab === t.id ? `2px solid #00D4FF` : "2px solid transparent",
+              color: activeTab === t.id ? "#00D4FF" : "#6B7280",
+              fontSize: "13px", fontWeight: activeTab === t.id ? "700" : "400", cursor: "pointer", transition: "all 0.2s",
+            }}>{t.l}</button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: "14px" }}>
+
+        {activeTab === "dashboard" && (
+          <div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px", marginBottom: "14px" }}>
+              {[
+                { val: `${overall}%`, label: "Overall", color: "#10B981" },
+                { val: `🔥${state.streak}`, label: "Streak", color: "#F59E0B" },
+                { val: `${(state.totalHours || 0)}h`, label: "Total Hours", color: "#6366F1" },
+              ].map(s => (
+                <div key={s.label} style={{ background: "#161B27", borderRadius: "12px", padding: "14px 8px", textAlign: "center", border: "1px solid #1F2937" }}>
+                  <div style={{ fontSize: "22px", fontWeight: "900", color: s.color }}>{s.val}</div>
+                  <div style={{ fontSize: "10px", color: "#6B7280", marginTop: "3px" }}>{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ background: "#161B27", borderRadius: "16px", padding: "18px", marginBottom: "14px", border: "1px solid #1F2937", display: "flex", alignItems: "center", gap: "16px" }}>
+              <div style={{ position: "relative", width: "80px", height: "80px", flexShrink: 0 }}>
+                <svg width="80" height="80" style={{ transform: "rotate(-90deg)" }}>
+                  <circle cx="40" cy="40" r="32" fill="none" stroke="#1F2937" strokeWidth="8" />
+                  <circle cx="40" cy="40" r="32" fill="none" stroke={overall >= 80 ? "#10B981" : overall >= 50 ? "#F59E0B" : "#6366F1"} strokeWidth="8"
+                    strokeDasharray={`${2 * Math.PI * 32}`}
+                    strokeDashoffset={`${2 * Math.PI * 32 * (1 - overall / 100)}`}
+                    strokeLinecap="round" style={{ transition: "stroke-dashoffset 1s ease" }} />
+                </svg>
+                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", fontSize: "17px", fontWeight: "900", color: "#F9FAFB" }}>
+                  {overall}%
+                </div>
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: "14px", fontWeight: "700", marginBottom: "5px" }}>Study Progress</div>
+                <div style={{ fontSize: "12px", color: "#9CA3AF", marginBottom: "8px" }}>
+                  {state.subjects.filter(s => s.progress === 100).length}/{state.subjects.length} subjects complete
+                </div>
+                <div style={{
+                  fontSize: "12px", fontWeight: "600", padding: "4px 10px", borderRadius: "20px", display: "inline-block",
+                  background: studiedToday ? "#05211480" : "#3B0F0F80",
+                  color: studiedToday ? "#10B981" : "#EF4444",
+                  border: `1px solid ${studiedToday ? "#10B98133" : "#EF444433"}`,
+                }}>
+                  {studiedToday ? `✓ ${studiedToday.hours}h logged today` : "✗ No study today yet"}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: "#161B27", borderRadius: "16px", padding: "16px", marginBottom: "14px", border: "1px solid #1F2937" }}>
+              <div style={{ fontSize: "10px", fontWeight: "700", color: "#6B7280", letterSpacing: "1.2px", marginBottom: "14px" }}>ALL SUBJECTS</div>
+              {state.subjects.map((s, i) => {
+                const sub = SUBJECTS.find(x => x.id === s.id);
+                return (
+                  <div key={s.id} style={{ marginBottom: i < state.subjects.length - 1 ? "13px" : "0" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "5px" }}>
+                      <span style={{ fontSize: "12px", color: "#D1D5DB", maxWidth: "230px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub.name}</span>
+                      <span style={{ fontSize: "12px", fontWeight: "700", color: sub.color }}>{s.progress}%</span>
+                    </div>
+                    <div style={{ background: "#1F2937", borderRadius: "4px", height: "5px" }}>
+                      <div style={{ background: sub.color, width: `${s.progress}%`, height: "100%", borderRadius: "4px", transition: "width 0.5s" }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ background: "#161B27", borderRadius: "16px", padding: "16px", border: "1px solid #1F2937" }}>
+              <div style={{ fontSize: "10px", fontWeight: "700", color: "#6B7280", letterSpacing: "1.2px", marginBottom: "12px" }}>14-DAY ACTIVITY</div>
+              <div style={{ display: "flex", gap: "5px" }}>
+                {last14.map(d => {
+                  const log = state.dailyLogs[d];
+                  const h = log?.hours || 0;
+                  const op = h === 0 ? 0 : h < 1 ? 0.25 : h < 2 ? 0.5 : h < 3 ? 0.75 : 1;
+                  const dayN = new Date(d + "T00:00:00").getDate();
+                  return (
+                    <div key={d} style={{ flex: 1, textAlign: "center" }}>
+                      <div title={`${d}: ${h}h`} style={{
+                        height: "24px", borderRadius: "5px",
+                        background: op === 0 ? "#1F2937" : `rgba(0,212,255,${op})`,
+                        border: d === today ? "2px solid #00D4FF" : "2px solid transparent",
+                        marginBottom: "3px",
+                      }} />
+                      <div style={{ fontSize: "9px", color: "#4B5563" }}>{dayN}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "5px", marginTop: "10px" }}>
+                <span style={{ fontSize: "9px", color: "#4B5563" }}>0h</span>
+                {[0.25, 0.5, 0.75, 1].map(o => (
+                  <div key={o} style={{ width: "12px", height: "12px", borderRadius: "3px", background: `rgba(0,212,255,${o})` }} />
+                ))}
+                <span style={{ fontSize: "9px", color: "#4B5563" }}>3h+</span>
+              </div>
+            </div>
+
+            {toast && <div style={{ textAlign: "center", marginTop: "12px", fontSize: "12px", color: "#10B981", fontWeight: "600" }}>{toast}</div>}
+          </div>
+        )}
+
+        {activeTab === "subjects" && (
+          <div>
+            <div style={{ fontSize: "12px", color: "#6B7280", marginBottom: "12px" }}>সাবজেক্ট চাপুন বিস্তারিত দেখতে · টপিক চেক করুন</div>
+            {state.subjects.map(s => {
+              const sub = SUBJECTS.find(x => x.id === s.id);
+              const done = s.topics.filter(t => t.done).length;
+              return (
+                <div key={s.id} className="tap" style={{
+                  background: "#161B27", borderRadius: "14px", marginBottom: "10px", overflow: "hidden",
+                  border: `1px solid ${s.expanded ? sub.color + "55" : "#1F2937"}`, transition: "border-color 0.2s",
+                }}>
+                  <div onClick={() => toggleExpand(s.id)} style={{ padding: "14px", cursor: "pointer", display: "flex", alignItems: "center", gap: "12px" }}>
+                    <div style={{
+                      width: "38px", height: "38px", borderRadius: "10px", flexShrink: 0,
+                      background: sub.color + "20", border: `1px solid ${sub.color}44`,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: "12px", fontWeight: "900", color: sub.color,
+                    }}>{sub.code.slice(-2)}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: "13px", fontWeight: "700", marginBottom: "2px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub.name}</div>
+                      <div style={{ fontSize: "11px", color: "#6B7280" }}>{done}/{s.topics.length} topics · {s.studyHours || 0}h</div>
+                    </div>
+                    <div style={{ textAlign: "right", flexShrink: 0 }}>
+                      <div style={{ fontSize: "20px", fontWeight: "900", color: sub.color }}>{s.progress}%</div>
+                      <div style={{ fontSize: "12px", color: "#4B5563" }}>{s.expanded ? "▲" : "▼"}</div>
+                    </div>
+                  </div>
+
+                  <div style={{ margin: "0 14px 10px", background: "#1F2937", borderRadius: "4px", height: "4px" }}>
+                    <div style={{ background: sub.color, width: `${s.progress}%`, height: "100%", borderRadius: "4px", transition: "width 0.3s" }} />
+                  </div>
+
+                  {s.expanded && (
+                    <div style={{ padding: "10px 14px 16px", borderTop: "1px solid #1F2937" }}>
+                      <div style={{ marginBottom: "14px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
+                          <span style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px" }}>MANUAL PROGRESS</span>
+                          <span style={{ fontSize: "11px", color: sub.color, fontWeight: "700" }}>{s.progress}%</span>
+                        </div>
+                        <input type="range" min="0" max="100" value={s.progress}
+                          onChange={e => setProgress(s.id, +e.target.value)}
+                          style={{ width: "100%", accentColor: sub.color, cursor: "pointer" }} />
+                      </div>
+
+                      <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px", marginBottom: "8px" }}>TOPIC CHECKLIST</div>
+                      {s.topics.map(t => (
+                        <div key={t.id} onClick={() => toggleTopic(s.id, t.id)} className="tap" style={{
+                          display: "flex", alignItems: "center", gap: "10px",
+                          padding: "9px 10px", borderRadius: "9px", marginBottom: "4px",
+                          background: t.done ? sub.color + "18" : "transparent", cursor: "pointer", transition: "background 0.2s",
+                        }}>
+                          <div style={{
+                            width: "18px", height: "18px", borderRadius: "5px", flexShrink: 0,
+                            border: `2px solid ${t.done ? sub.color : "#374151"}`,
+                            background: t.done ? sub.color : "transparent",
+                            display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s",
+                          }}>
+                            {t.done && <span style={{ color: "#fff", fontSize: "11px", fontWeight: "900" }}>✓</span>}
+                          </div>
+                          <span style={{ fontSize: "13px", color: t.done ? sub.color : "#D1D5DB", textDecoration: t.done ? "line-through" : "none", opacity: t.done ? 0.8 : 1, transition: "all 0.2s" }}>
+                            {t.name}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {toast && <div style={{ textAlign: "center", marginTop: "8px", fontSize: "12px", color: "#10B981", fontWeight: "600" }}>{toast}</div>}
+          </div>
+        )}
+
+        {activeTab === "log" && (
+          <div>
+            <div style={{
+              background: studiedToday ? "#052e1640" : "#2c0a0a40",
+              border: `1px solid ${studiedToday ? "#10B98133" : "#EF444433"}`,
+              borderRadius: "14px", padding: "14px 16px", marginBottom: "14px",
+              display: "flex", alignItems: "center", gap: "12px",
+            }}>
+              <div style={{ fontSize: "28px" }}>{studiedToday ? "✅" : "📚"}</div>
+              <div>
+                <div style={{ fontSize: "14px", fontWeight: "700", color: studiedToday ? "#10B981" : "#EF4444" }}>
+                  {studiedToday ? "আজ পড়েছ!" : "আজ এখনো পড়োনি"}
+                </div>
+                <div style={{ fontSize: "12px", color: "#9CA3AF" }}>
+                  {studiedToday ? `${studiedToday.hours}h logged across ${studiedToday.subjects.length} subject(s)` : "নিচে session log করো"}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: "#161B27", borderRadius: "14px", padding: "14px", marginBottom: "12px", border: "1px solid #1F2937" }}>
+              <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px", marginBottom: "10px" }}>HOW MANY HOURS?</div>
+              <div style={{ display: "flex", gap: "6px" }}>
+                {["0.5", "1", "1.5", "2", "3", "4"].map(h => {
+                  const active = todayHours === h;
+                  return (
+                    <button key={h} onClick={() => setTodayHours(h)} className="tap" style={{
+                      flex: 1, padding: "12px 0", background: active ? "#00D4FF" : "#1F2937",
+                      color: active ? "#0D1117" : "#9CA3AF", border: "none",
+                      borderRadius: "9px", fontSize: "13px", fontWeight: active ? "800" : "400",
+                      cursor: "pointer", transition: "all 0.2s",
+                    }}>{h}</button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{ background: "#161B27", borderRadius: "14px", padding: "14px", marginBottom: "14px", border: "1px solid #1F2937" }}>
+              <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px", marginBottom: "10px" }}>WHICH SUBJECTS? (select all)</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                {SUBJECTS.map(sub => {
+                  const sel = selectedSubs.includes(sub.id);
+                  return (
+                    <div key={sub.id} onClick={() => setSelectedSubs(p => sel ? p.filter(x => x !== sub.id) : [...p, sub.id])} className="tap" style={{
+                      display: "flex", alignItems: "center", gap: "10px", padding: "10px 12px",
+                      borderRadius: "10px", background: sel ? sub.color + "18" : "#1F2937",
+                      border: `1px solid ${sel ? sub.color + "55" : "transparent"}`,
+                      cursor: "pointer", transition: "all 0.2s",
+                    }}>
+                      <div style={{
+                        width: "16px", height: "16px", borderRadius: "4px", flexShrink: 0,
+                        border: `2px solid ${sel ? sub.color : "#4B5563"}`,
+                        background: sel ? sub.color : "transparent",
+                        display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s",
+                      }}>
+                        {sel && <span style={{ color: "#fff", fontSize: "10px", fontWeight: "900" }}>✓</span>}
+                      </div>
+                      <span style={{ fontSize: "13px", color: sel ? sub.color : "#D1D5DB", fontWeight: sel ? "600" : "400" }}>{sub.name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button onClick={logStudy} disabled={!todayHours || !selectedSubs.length} className="tap" style={{
+              width: "100%", padding: "16px",
+              background: (!todayHours || !selectedSubs.length) ? "#1F2937" : "linear-gradient(135deg, #00D4FF, #0077AA)",
+              color: (!todayHours || !selectedSubs.length) ? "#4B5563" : "#0D1117",
+              border: "none", borderRadius: "14px", fontSize: "15px", fontWeight: "800",
+              cursor: "pointer", transition: "all 0.2s", marginBottom: "16px",
+            }}>
+              {(!todayHours || !selectedSubs.length) ? "Select hours & subjects above" : "✓ Log Study Session"}
+            </button>
+
+            {toast && <div style={{ textAlign: "center", marginBottom: "12px", fontSize: "12px", color: "#10B981", fontWeight: "600" }}>{toast}</div>}
+
+            <div style={{ background: "#161B27", borderRadius: "14px", padding: "14px", border: "1px solid #1F2937" }}>
+              <div style={{ fontSize: "10px", color: "#6B7280", letterSpacing: "1px", marginBottom: "12px" }}>RECENT SESSIONS</div>
+              {!Object.keys(state.dailyLogs).length ? (
+                <div style={{ textAlign: "center", padding: "20px 0", color: "#4B5563", fontSize: "13px" }}>কোন session log করা হয়নি</div>
+              ) : (
+                Object.entries(state.dailyLogs).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7).map(([d, log]) => (
+                  <div key={d} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #1F2937" }}>
+                    <div>
+                      <div style={{ fontSize: "13px", color: "#D1D5DB", fontWeight: "600" }}>
+                        {new Date(d + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                        {d === today && <span style={{ marginLeft: "6px", fontSize: "10px", color: "#00D4FF", fontWeight: "700" }}>TODAY</span>}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#6B7280", marginTop: "2px" }}>{log.subjects.length} subject{log.subjects.length !== 1 ? "s" : ""}</div>
+                    </div>
+                    <div style={{ fontSize: "20px", fontWeight: "900", color: "#00D4FF" }}>{log.hours}h</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<StudyTracker />);
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
